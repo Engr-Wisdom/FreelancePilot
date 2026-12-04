@@ -1,9 +1,8 @@
-
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Menu, X, Plane } from "lucide-react";
+import { Menu, X, Plane, LayoutDashboard, Loader2 } from "lucide-react";
 
 const navLinks = [
   { name: "Home", href: "/" },
@@ -14,6 +13,29 @@ const navLinks = [
 
 export default function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function checkAuth() {
+      try {
+        const res = await fetch("/api/auth/profile", {
+          cache: "no-store",
+          credentials: "same-origin",
+        });
+        if (cancelled) return;
+        setIsAuthenticated(res.ok);
+      } catch {
+        if (!cancelled) setIsAuthenticated(false);
+      }
+    }
+
+    checkAuth();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   return (
     <header className="sticky top-0 z-50 border-b border-gray-100 bg-white/95 backdrop-blur-md">
@@ -40,25 +62,43 @@ export default function Navbar() {
         </div>
 
         <div className="hidden items-center gap-4 md:flex">
-          <Link
-            href="/login"
-            className="text-sm font-semibold text-gray-700 hover:text-indigo-600"
-          >
-            Log in
-          </Link>
-
-          <Link
-            href="/signup"
-            className="rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700"
-          >
-            Get Started
-          </Link>
+          {isAuthenticated === null ? (
+            // Still checking auth — show a small placeholder
+            <div className="flex h-10 w-10 items-center justify-center">
+              <Loader2 size={18} className="animate-spin text-slate-400" />
+            </div>
+          ) : isAuthenticated ? (
+            <Link
+              href="/dashboard"
+              className="flex items-center gap-2 rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700"
+            >
+              <LayoutDashboard size={16} />
+              Go to Dashboard
+            </Link>
+          ) : (
+            <>
+              <Link
+                href="/login"
+                className="text-sm font-semibold text-gray-700 hover:text-indigo-600"
+              >
+                Log in
+              </Link>
+              <Link
+                href="/signup"
+                className="rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700"
+              >
+                Get Started
+              </Link>
+            </>
+          )}
         </div>
 
         <button
           type="button"
           onClick={() => setMenuOpen(!menuOpen)}
-          aria-label={menuOpen ? "Close navigation menu" : "Open navigation menu"}
+          aria-label={
+            menuOpen ? "Close navigation menu" : "Open navigation menu"
+          }
           aria-expanded={menuOpen}
           className="rounded-lg p-2 text-gray-700 hover:bg-gray-100 md:hidden"
         >
@@ -82,21 +122,37 @@ export default function Navbar() {
 
             <hr className="border-gray-100" />
 
-            <Link
-              href="/login"
-              onClick={() => setMenuOpen(false)}
-              className="text-sm font-semibold text-gray-700"
-            >
-              Log in
-            </Link>
-
-            <Link
-              href="/signup"
-              onClick={() => setMenuOpen(false)}
-              className="rounded-lg bg-indigo-600 px-5 py-3 text-center text-sm font-semibold text-white"
-            >
-              Get Started
-            </Link>
+            {isAuthenticated === null ? (
+              <div className="flex items-center justify-center py-2">
+                <Loader2 size={20} className="animate-spin text-slate-400" />
+              </div>
+            ) : isAuthenticated ? (
+              <Link
+                href="/dashboard"
+                onClick={() => setMenuOpen(false)}
+                className="flex items-center justify-center gap-2 rounded-lg bg-indigo-600 px-5 py-3 text-center text-sm font-semibold text-white"
+              >
+                <LayoutDashboard size={16} />
+                Go to Dashboard
+              </Link>
+            ) : (
+              <>
+                <Link
+                  href="/login"
+                  onClick={() => setMenuOpen(false)}
+                  className="text-sm font-semibold text-gray-700"
+                >
+                  Log in
+                </Link>
+                <Link
+                  href="/signup"
+                  onClick={() => setMenuOpen(false)}
+                  className="rounded-lg bg-indigo-600 px-5 py-3 text-center text-sm font-semibold text-white"
+                >
+                  Get Started
+                </Link>
+              </>
+            )}
           </div>
         </div>
       )}
